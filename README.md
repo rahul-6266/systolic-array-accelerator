@@ -46,6 +46,14 @@ iverilog -g2012 -Wall -o sim_sys.vvp rtl/systolic_array.v tb/systolic_tb.sv && v
 - **Verilator Lint:** 0 warnings/errors.
 - **Simulation:** `ALL SYSTOLIC ARRAY TESTS PASSED (11 signed 4x4 matmuls verified)`.
 
+## Simulation Waveforms
+
+![4x4 Systolic Array Matrix Multiplication Waveform](docs/waveforms/systolic_array_matmul.png)
+
+*Captured from genuine Icarus Verilog simulation (`systolic_tb.vcd`, `30.0–190.0 ns` window):*
+- **Accumulator Clear & Skewed Streaming:** `clear_acc` (`40–50 ns`) resets all 16 PE accumulators, followed by 12 cycles of diagonally skewed signed operands on `a_in_vec[63:0]` and `b_in_vec[63:0]` (`60–130 ns`).
+- **MAC Accumulation:** `c_out_mat[511:0]` updates cycle-by-cycle as partial products propagate across the 4×4 PE array to the final verified matrix product.
+
 ## 11. Known Limitations
 - Signed 16-bit integer / fixed-point (`Q16.0`) inputs with `32-bit` accumulators (`N <= 16` avoids intermediate 32-bit overflow); external DMA/AXI4-Stream feeder is not included.
 
