@@ -1,0 +1,26 @@
+name: Systolic Array Accelerator CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog and Verilator
+        run: sudo apt-get update && sudo apt-get install -y iverilog verilator
+      - name: Run Python Reference Model
+        run: python3 scripts/ref_model.py
+      - name: Lint RTL with Verilator
+        run: verilator --lint-only -Wall rtl/systolic_array.v
+      - name: Simulate 4x4 Systolic Array
+        run: |
+          iverilog -g2012 -Wall -o sim_sys.vvp rtl/systolic_array.v tb/systolic_tb.sv
+          vvp sim_sys.vvp
