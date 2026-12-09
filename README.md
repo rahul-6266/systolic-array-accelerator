@@ -1,19 +1,61 @@
 # Systolic Array Matrix Multiplication Accelerator
 
-**Project 08 of the Advanced VLSI Engineering Portfolio 2027**
+## 1. Project Overview
+A parameterized **N × N Output-Stationary Systolic Array** (`systolic_array.v`) with signed 16-bit fixed-point Multiply-Accumulate (MAC) Processing Elements (`pe_mac`), skewed systolic input streaming, 32-bit accumulation, and verification against an independent Python reference model.
 
-Parameterized **N x N Output-Stationary Systolic Array** (`systolic_array.v`) with signed 16-bit fixed-point MAC Processing Elements (`pe_mac`), skewed systolic streaming, 32-bit accumulation, and verification against an independent Python reference model.
+## 2. Problem Statement
+General-purpose CPUs suffer from memory-bandwidth bottlenecks on dense matrix multiplication (`C = A × B`); systolic arrays maximize data reuse by passing operands rhythmically across a 2D grid of local MAC units.
 
-## Arithmetic & Fixed-Point Format
-- Signed 16-bit two's-complement inputs (`Q16.0` integer / fixed-point scaled), `32-bit` signed accumulator per PE (`ACC_WIDTH = 32`).
+## 3. Architecture
+- **`pe_mac`:** Computes `acc_out <= acc_out + (a_in * b_in)` while forwarding `a_out <= a_in` (East) and `b_out <= b_in` (South).
+- **`systolic_array`:** Generates an `N × N` grid of `pe_mac` elements (`N=4`, `DATA_WIDTH=16`, `ACC_WIDTH=32`).
 
-## Running Simulation & Lint
+## 4. Block Diagram
 
-```bash
-verilator --lint-only -Wall rtl/systolic_array.v
-iverilog -g2012 -Wall -o sim_sys.vvp rtl/systolic_array.v tb/systolic_tb.sv && vvp sim_sys.vvp
-python3 scripts/ref_model.py
+```mermaid
+flowchart LR
+    A["Skewed A Rows"] -->|"a_in_vec"| PE["4x4 Grid of pe_mac Elements"]
+    B["Skewed B Cols"] -->|"b_in_vec"| PE
+    PE -->|"c_out_mat (16 x 32-bit)"| OUT["Accumulated Result Matrix C"]
 ```
 
-## License
+## 5. RTL Module Descriptions
+- `rtl/systolic_array.v` — Contains `pe_mac` and `systolic_array` (`N=4`, `DATA_WIDTH=16`, `ACC_WIDTH=32`).
+- `scripts/ref_model.py` — Independent Python reference matrix multiplier (`matmul_q16`).
+
+## 6. Design Methodology
+- Output-stationary dataflow, parameterized `generate` grid, signed two's-complement arithmetic, and Verilator `-Wall` clean RTL.
+
+## 7. Verification Methodology
+- Independent Python reference model (`scripts/ref_model.py`) plus self-checking SystemVerilog testbench (`tb/systolic_tb.sv`) driving skewed `A` and `B` streams over `3*N` cycles and checking all `N × N` elements of `C`.
+
+## 8. Test Scenarios
+- Directed signed matrix test (diagonal `2`, off-diagonal `-1`).
+- 10 randomized signed `4×4` matrix multiplications in RTL simulation + 20 randomized `4×4` checks in Python.
+
+## 9. Simulation Instructions
+
+```bash
+python3 scripts/ref_model.py
+verilator --lint-only -Wall rtl/systolic_array.v
+iverilog -g2012 -Wall -o sim_sys.vvp rtl/systolic_array.v tb/systolic_tb.sv && vvp sim_sys.vvp
+```
+
+## 10. Actual Results
+- **Python Reference Model:** `PYTHON SYSTOLIC REFERENCE MODEL PASSED (20 randomized 4x4 checks)`.
+- **Verilator Lint:** 0 warnings/errors.
+- **Simulation:** `ALL SYSTOLIC ARRAY TESTS PASSED (11 signed 4x4 matmuls verified)`.
+
+## 11. Known Limitations
+- Signed 16-bit integer / fixed-point (`Q16.0`) inputs with `32-bit` accumulators (`N <= 16` avoids intermediate 32-bit overflow); external DMA/AXI4-Stream feeder is not included.
+
+## 12. Future Improvements
+- Add AXI4-Stream input/output wrappers and saturation/rounding logic for fractional fixed-point formats (`Q1.15`).
+
+## 13. Tools and Versions
+- **Verilator:** `5.032`
+- **Icarus Verilog:** `-g2012 -Wall` (Ubuntu CI)
+- **Python:** `3.x`
+
+## 14. License
 MIT — see [LICENSE](LICENSE).
